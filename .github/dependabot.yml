@@ -1,0 +1,22 @@
+# Weekly update PRs, one per ecosystem. The 7-day cooldown skips releases younger than a week, when most malicious
+# versions are still undetected. Security updates bypass the cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/api"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directories: ["/"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
