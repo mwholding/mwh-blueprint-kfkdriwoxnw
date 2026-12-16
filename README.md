@@ -7,6 +7,21 @@ Langdock instead of clicking through screens.
 
 This repository is a GitHub template. To get your own intranet, follow [SETUP.md](SETUP.md).
 
+## Architecture
+
+A static site on Azure Static Web Apps with Azure Functions under `api/` and no build step. Microsoft
+Entra ID signs people in; Blob Storage holds the access registry, the user apps and their data; Langdock
+connects through the MCP server in `api/` and serves AI requests for user apps. Nothing else is required.
+
+```yaml architecture
+id: mwh-blueprint-kfkdriwoxnw
+name: Intranet blueprint (public template)
+kind: template
+summary: Public GitHub template of the portal, derived from MW Net, for others to start their own.
+runs_on: Azure Static Web Apps, Azure Functions (Node), once set up from the template
+stores: [Azure Blob Storage of whoever sets it up]
+```
+
 ## Repository overview: What you get
 
 - A home page with one tile per app a person may open, and nothing else.
