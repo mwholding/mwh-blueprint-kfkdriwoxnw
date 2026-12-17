@@ -43,3 +43,5 @@ module.exports = async function (context, req) {
 
   context.res = { status: 405, body: { error: "Method not allowed" } };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

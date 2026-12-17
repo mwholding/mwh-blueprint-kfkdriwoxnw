@@ -46,3 +46,5 @@ async function callTool(name, args, email, ctx) {
 }
 
 module.exports = createMcpHandler({ serverName: "intranet-mcp", tools: TOOLS, callTool });
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

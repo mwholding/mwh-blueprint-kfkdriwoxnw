@@ -12,3 +12,5 @@ module.exports = async function (context, req) {
   }
   context.res = { headers: { "Cache-Control": "private, max-age=300" }, body: publicSite() };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

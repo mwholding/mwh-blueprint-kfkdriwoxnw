@@ -14,3 +14,5 @@ module.exports = async function (context, req) {
   }
   context.res = { headers: { "Cache-Control": "no-store" }, body: { apps: await listAppModes(email) } };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

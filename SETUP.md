@@ -367,6 +367,19 @@ home page.
 
 ---
 
+## Optional: keys in Azure Key Vault
+
+Instead of the values themselves, app settings may hold a reference to an Azure Key Vault secret,
+`@Microsoft.KeyVault(SecretUri=https://<vault>.vault.azure.net/secrets/<name>/)`. Static Web Apps resolves such
+references only for its own sign-in settings, so the Functions read them themselves
+(`api/_shared/vaultSettings.js`), once per start, signed in as the Entra app of step 5. For that:
+
+1. Give the Entra app (`AAD_CLIENT_ID`) the role **Key Vault Secrets User** on the vault.
+2. Add the app setting `KEY_VAULT_TENANT_ID` = the vault's tenant ID.
+
+`AAD_CLIENT_SECRET` stays a plain value: it is the key to the vault. A secret replaced in the vault arrives at
+the next restart (any app setting change restarts the site).
+
 ## When something does not work
 
 | Symptom | Cause and fix |

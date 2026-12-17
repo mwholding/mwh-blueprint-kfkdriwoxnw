@@ -56,3 +56,5 @@ module.exports = async function (context, req) {
     context.res = { status: 503, body: { error: "Storage is not available right now." } };
   }
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

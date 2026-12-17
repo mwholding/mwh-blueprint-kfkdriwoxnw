@@ -118,3 +118,5 @@ module.exports = async function (context, req) {
     context.res = { status: 502, body: { error: "The AI service is unavailable right now. Please try again." + detail } };
   }
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

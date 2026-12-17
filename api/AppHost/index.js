@@ -99,3 +99,5 @@ module.exports = async function (context, req) {
   }
   context.res = { status: 200, headers, body: file.buffer, isRaw: true };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);
