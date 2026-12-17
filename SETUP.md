@@ -380,6 +380,24 @@ references only for its own sign-in settings, so the Functions read them themsel
 `AAD_CLIENT_SECRET` stays a plain value: it is the key to the vault. A secret replaced in the vault arrives at
 the next restart (any app setting change restarts the site).
 
+## Optional: deploy without a stored token
+
+The deploy job can sign in to Azure with GitHub's own short-lived OIDC token and fetch the deploy token for each
+run, so no `AZURE_STATIC_WEB_APPS_API_TOKEN` secret is stored. The trust covers `main` only: branches then deploy
+no preview unless you keep the secret as well.
+
+1. Use an Entra app registration for GitHub (a separate one from step 5 is cleaner). Under **Certificates &
+   secrets → Federated credentials → Add credential**, choose **GitHub Actions deploying Azure resources**, enter
+   the organisation and repository, entity **Branch**, branch `main`. If your organisation customised the OIDC
+   subject, enter the subject GitHub sends instead (see the failed run's error message).
+2. On the Static Web App: **Access control (IAM) → Add role assignment**, give that app a role that allows
+   `Microsoft.Web/staticSites/listSecrets/action` (Contributor does; a custom role with only that action is
+   narrower).
+3. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**
+   `AZURE_OIDC` = `{"clientId":"<app client ID>","tenantId":"<tenant ID>","subscriptionId":"<subscription ID>","staticWebApp":"<Static Web App name>"}`.
+4. Push to `main` (or **Run workflow**); once the run is green, delete the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret
+   and reset the deploy token in the Static Web App (**Overview → Manage deployment token → Reset**).
+
 ## When something does not work
 
 | Symptom | Cause and fix |

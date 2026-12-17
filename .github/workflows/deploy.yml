@@ -10,7 +10,11 @@
 # (SETUP.md step 5). The latest push to any branch other than main is what it shows.
 #
 # The one secret this needs is the Static Web App's deployment token, stored as the repository
-# secret AZURE_STATIC_WEB_APPS_API_TOKEN (SETUP.md step 4). Without it the run stays GREEN and
+# secret AZURE_STATIC_WEB_APPS_API_TOKEN (SETUP.md step 4). Optional instead: no stored token at all.
+# With the repository variable AZURE_OIDC set (SETUP.md, "Optional: deploy without a stored token"),
+# main signs in to Azure with GitHub's OIDC token and reads the deploy token from the Static Web
+# App for this one run. The Azure trust covers main only, so branches then deploy no preview
+# unless the secret is kept as well. Without it the run stays GREEN and
 # skips the upload (skip_deploy_on_missing_secrets), so the template itself and a fresh copy
 # never show a red X before the owner has reached that step. The "Nothing was deployed" notice
 # says so in the run summary, so a green run is never mistaken for a deployment.
@@ -25,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC sign-in to Azure when AZURE_OIDC is set; unused otherwise
 
 # One deployment per target at a time. Two runs uploading to the same environment make Azure
 # cancel the loser, which shows up as a red "Deployment Canceled" even though the other run
@@ -40,7 +45,7 @@ jobs:
     name: Test, build and deploy
     env:
       # Secrets cannot be read in an `if:` condition, an env value can.
-      HAS_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN != '' }}
+      HAS_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN != '' || (vars.AZURE_OIDC != '' && github.ref == 'refs/heads/main') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -75,12 +80,35 @@ jobs:
       - name: Nothing was deployed
         if: env.HAS_TOKEN != 'true'
         run: |
-          echo "::notice title=Nothing was deployed::No AZURE_STATIC_WEB_APPS_API_TOKEN secret in this repository, so the site was tested and built but not uploaded. That is expected in the blueprint template. In your own copy, add the secret as described in SETUP.md step 4 and push again."
+          echo "::notice title=Nothing was deployed::No AZURE_STATIC_WEB_APPS_API_TOKEN secret in this repository (and no AZURE_OIDC sign-in, which covers main only), so the site was tested and built but not uploaded. That is expected in the blueprint template and for branches of a copy that deploys with AZURE_OIDC. Otherwise add the secret as described in SETUP.md step 4 and push again."
+
+      # Repository variable AZURE_OIDC: one JSON line with clientId, tenantId, subscriptionId and
+      # staticWebApp. The Entra app needs a federated credential for this repository's main branch
+      # and a role on the Static Web App that allows listSecrets (SETUP.md).
+      - name: Fetch the deploy token (OIDC sign-in, nothing stored)
+        id: token
+        if: vars.AZURE_OIDC != '' && github.ref == 'refs/heads/main'
+        env:
+          AZURE_CLIENT_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').clientId }}
+          AZURE_TENANT_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').tenantId }}
+          AZURE_SUBSCRIPTION_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').subscriptionId }}
+          SWA: ${{ fromJSON(vars.AZURE_OIDC || '{}').staticWebApp }}
+        run: |
+          set -euo pipefail
+          oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" \
+            --federated-token "$oidc" --output none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+          token=$(az staticwebapp secrets list --name "$SWA" --query properties.apiKey -o tsv)
+          [ -n "$token" ] || { echo "::error::No deploy token for Static Web App $SWA."; exit 1; }
+          echo "::add-mask::$token"
+          echo "value=$token" >> "$GITHUB_OUTPUT"
 
       - name: Build and deploy
         uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          azure_static_web_apps_api_token: ${{ steps.token.outputs.value || secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: upload
           app_location: "/"    # the static site lives at the repository root
           api_location: "api"  # the managed Azure Functions
