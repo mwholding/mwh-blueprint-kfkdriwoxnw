@@ -18,7 +18,7 @@
 # skips the upload (skip_deploy_on_missing_secrets), so the template itself and a fresh copy
 # never show a red X before the owner has reached that step. The "Nothing was deployed" notice
 # says so in the run summary, so a green run is never mistaken for a deployment.
-name: Deploy to Azure Static Web Apps
+name: Event · Deploy pushed
 
 on:
   push:

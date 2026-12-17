@@ -109,7 +109,7 @@ the audit trails.
 ## Step 4 — Create the Static Web App
 
 The Static Web App serves the website and runs its functions. The repository already
-contains the workflow that deploys to it (`.github/workflows/deploy.yml`).
+contains the workflow that deploys to it (`.github/workflows/event-deploy-pushed.yml`).
 
 **4a. Create it**
 
@@ -156,7 +156,7 @@ contains the workflow that deploys to it (`.github/workflows/deploy.yml`).
    - **Name**: `AZURE_STATIC_WEB_APPS_API_TOKEN` (exactly this)
    - **Secret**: the token
    - Click **Add secret**.
-3. GitHub → **Actions** tab → **Deploy to Azure Static Web Apps** (left) → **Run workflow**
+3. GitHub → **Actions** tab → **Event · Deploy pushed** (left) → **Run workflow**
    → **Run workflow**.
 4. Wait for the green tick (about two minutes).
 

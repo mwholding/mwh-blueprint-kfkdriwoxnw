@@ -10,7 +10,7 @@ serves those two: access management, the Langdock connection, AI for user apps.
 
 **How it runs:** Azure Static Web Apps with managed Azure Functions under `api/`. **No build
 step**: HTML, CSS and vanilla JavaScript; Access management compiles its JSX in the browser.
-`.github/workflows/deploy.yml` tests and deploys every push: `main` to production, any other
+`.github/workflows/event-deploy-pushed.yml` tests and deploys every push: `main` to production, any other
 branch to the single `preview` environment. See [README.md](README.md) for the product and
 [SETUP.md](SETUP.md) for the setup.
 
@@ -234,5 +234,5 @@ who are not signed in, so they carry their own styles (`/assets/*` needs a sign-
 - Cannot sign in to the preview: its redirect URI is missing (SETUP.md step 5).
 - A second workflow `azure-static-web-apps-<name>.yml` appeared: Azure generates it when a
   Static Web App is linked to GitHub as its source. It deploys the wrong folders, without the
-  functions and route rules. Delete it; `deploy.yml` is the only deploy workflow, with the
+  functions and route rules. Delete it; `event-deploy-pushed.yml` is the only deploy workflow, with the
   secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (SETUP.md step 4).
