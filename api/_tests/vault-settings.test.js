@@ -8,10 +8,16 @@ const { resolveVaultSettings, vaultUrl, withVaultSettings } = require("../_share
 const VAULT = "https://example-vault.vault.azure.net/secrets";
 const ref = (p) => `${"@Microsoft"}.KeyVault(SecretUri=${VAULT}/${p})`;
 
+// Invented tenant ID.
+const TENANT = "00000000-1111-2222-3333-444444444444";
+const challenge = (authority) => ({ ok: false, status: 401,
+  headers: { get: (h) => h.toLowerCase() === "www-authenticate" ? `Bearer authorization="${authority}", resource="https://vault.azure.net"` : null } });
+
 test("Key Vault references are replaced by the vault value; plain settings stay", async () => {
-  const env = { AAD_CLIENT_ID: "c", AAD_CLIENT_SECRET: "s", KEY_VAULT_TENANT_ID: "t", LANGDOCK_API_KEY: ref("langdock-api-key/"), SITE: "x" };
+  const env = { ENTRA_APP_CLIENT_ID: "c", ENTRA_APP_CLIENT_SECRET: "s", LANGDOCK_API_KEY: ref("langdock-api-key/"), SITE: "x" };
   const fetchImpl = async (url, opts) => {
-    if (url.includes("login.microsoftonline.com/t/")) return { ok: true, json: async () => ({ access_token: "tok" }) };
+    if (!opts) return challenge(`https://login.microsoftonline.com/${TENANT}`);
+    if (url.includes(`login.microsoftonline.com/${TENANT}/`)) return { ok: true, json: async () => ({ access_token: "tok" }) };
     assert.equal(opts.headers.authorization, "Bearer tok");
     return { ok: true, json: async () => ({ value: "invented-value" }) };
   };
@@ -24,8 +30,11 @@ test("no references: nothing is called", async () => {
   assert.deepEqual(await resolveVaultSettings({ SITE: "x" }, async () => { throw new Error("must not call"); }), []);
 });
 
-test("references without KEY_VAULT_TENANT_ID fail with a clear message", async () => {
-  await assert.rejects(resolveVaultSettings({ X: ref("x/") }, async () => ({})), /KEY_VAULT_TENANT_ID is not set/);
+test("the tenant comes only from login.microsoftonline.com; otherwise no secret is sent", async () => {
+  for (const authority of ["https://evil.example.com/" + TENANT, "https://login.microsoftonline.com/common"]) {
+    const fetchImpl = async (url, opts) => { if (opts) throw new Error("must not sign in"); return challenge(authority); };
+    await assert.rejects(resolveVaultSettings({ ENTRA_APP_CLIENT_SECRET: "s", X: ref("x/") }, fetchImpl), /did not name its tenant/);
+  }
 });
 
 test("only vault.azure.net references are accepted", () => {

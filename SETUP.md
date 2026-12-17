@@ -209,7 +209,7 @@ intranet lets in whoever Entra lets through, and Access management decides the r
 > it, everyone lands on "no access".
 >
 > **Put a reminder in your calendar** for the secret's expiry date. When it expires, sign-in
-> stops working until you create a new one and update `AAD_CLIENT_SECRET` (step 6).
+> stops working until you create a new one and update `ENTRA_APP_CLIENT_SECRET` (step 6).
 
 **5c. Tell the site your tenant** (single tenant only)
 
@@ -250,8 +250,8 @@ repository.
 
    | Name | Value |
    |---|---|
-   | `AAD_CLIENT_ID` | the Application (client) ID from step 5a.6 |
-   | `AAD_CLIENT_SECRET` | the `swa` secret from step 5b.2 |
+   | `ENTRA_APP_CLIENT_ID` | the Application (client) ID from step 5a.6 |
+   | `ENTRA_APP_CLIENT_SECRET` | the `swa` secret from step 5b.2 |
    | `APP_DATA_STORAGE_CONNECTION_STRING` | the connection string from step 3.4 |
    | `LANGDOCK_API_KEY` | from step 8 — add it then |
 
@@ -374,10 +374,10 @@ Instead of the values themselves, app settings may hold a reference to an Azure 
 references only for its own sign-in settings, so the Functions read them themselves
 (`api/_shared/vaultSettings.js`), once per start, signed in as the Entra app of step 5. For that:
 
-1. Give the Entra app (`AAD_CLIENT_ID`) the role **Key Vault Secrets User** on the vault.
-2. Add the app setting `KEY_VAULT_TENANT_ID` = the vault's tenant ID.
+Give the Entra app (`ENTRA_APP_CLIENT_ID`) the role **Key Vault Secrets User** on the vault. The vault's tenant is
+read from the vault itself.
 
-`AAD_CLIENT_SECRET` stays a plain value: it is the key to the vault. A secret replaced in the vault arrives at
+`ENTRA_APP_CLIENT_SECRET` stays a plain value: it is the key to the vault. A secret replaced in the vault arrives at
 the next restart (any app setting change restarts the site).
 
 ## Optional: deploy without a stored token
@@ -412,6 +412,6 @@ no preview unless you keep the secret as well.
 | No tiles, or Access management cannot save | `APP_DATA_STORAGE_CONNECTION_STRING` is missing or wrong (step 6) |
 | Red deploy: "Test the API" | a test failed; the log names it. Nothing was deployed |
 | Red deploy: "Deployment Canceled" | two runs deployed at once; look for a green run of the same commit |
-| Langdock: "Unauthorized" | the custom header (9a.3) is missing, or the client ID differs from `AAD_CLIENT_ID`. The app setting `MCP_DEBUG_AUTH=true` shows the reason — remove it afterwards |
+| Langdock: "Unauthorized" | the custom header (9a.3) is missing, or the client ID differs from `ENTRA_APP_CLIENT_ID`. The app setting `MCP_DEBUG_AUTH=true` shows the reason — remove it afterwards |
 | Langdock: "invalid scope" | step 5d is missing, or the scope in Langdock is spelled differently |
 | AI in a user app fails | `LANGDOCK_API_KEY` is missing or expired (step 8). `APP_DEBUG_ERRORS=true` shows the detail |

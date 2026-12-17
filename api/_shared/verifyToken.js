@@ -5,7 +5,7 @@
 // exchanges tokens itself.
 //
 // ONE App Registration serves both front doors: the same registration that carries the website
-// sign-in (AAD_CLIENT_ID / AAD_CLIENT_SECRET) also exposes the scope Langdock asks for. It is
+// sign-in (ENTRA_APP_CLIENT_ID / ENTRA_APP_CLIENT_SECRET) also exposes the scope Langdock asks for. It is
 // the same application and the same people, so a second registration would only be a second
 // thing to keep in step. It needs two redirect URIs (the SWA callback and Langdock's) and,
 // sensibly, one client secret per consumer so rotating one does not break the other.
@@ -18,7 +18,7 @@
 // token at all is decided by the app registration (single tenant or multitenant), exactly as
 // for the browser sign-in; what the person may do is decided by access management.
 //
-// Audience: taken from AAD_CLIENT_ID, the sign-in registration's client id, so there is
+// Audience: taken from ENTRA_APP_CLIENT_ID, the sign-in registration's client id, so there is
 // nothing extra to configure. MCP_OAUTH_AUDIENCE overrides it (comma-separated list) for the
 // one case that needs it: a separate registration for the MCP integration.
 
@@ -41,10 +41,10 @@ function getJwks(tenantId) {
 // same resource, so accept both forms rather than making an admin guess which one to configure
 // — guessing wrong fails every call with a bare "Unauthorized".
 function allowedAudiences() {
-  const raw = process.env.MCP_OAUTH_AUDIENCE || process.env.AAD_CLIENT_ID || "";
+  const raw = process.env.MCP_OAUTH_AUDIENCE || process.env.ENTRA_APP_CLIENT_ID || "";
   const configured = raw.split(",").map((a) => a.trim()).filter(Boolean);
   if (!configured.length) {
-    throw new Error("Neither AAD_CLIENT_ID nor MCP_OAUTH_AUDIENCE is set");
+    throw new Error("Neither ENTRA_APP_CLIENT_ID nor MCP_OAUTH_AUDIENCE is set");
   }
   const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const out = new Set();

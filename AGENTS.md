@@ -196,7 +196,7 @@ lists them through `api/UserApps` (members; owners delete there too).
 - **Token check** (`verifyToken.js`): tenant from the token (`tid`), signature and issuer
   against that tenant, and the audience against our registration. The OAuth URLs use
   the multi-tenant `organizations` endpoint. One App Registration serves the website and
-  Langdock (one secret each); the audience is `AAD_CLIENT_ID`, overridable with
+  Langdock (one secret each); the audience is `ENTRA_APP_CLIENT_ID`, overridable with
   `MCP_OAUTH_AUDIENCE`.
 - **Protocol**: a hand-written, stateless JSON-RPC responder in `mcp/server.js`
   (`initialize`, `tools/list`, `tools/call`; no SSE, no session id), because the MCP SDK's

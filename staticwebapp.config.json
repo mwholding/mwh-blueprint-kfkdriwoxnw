@@ -18,8 +18,8 @@
       "azureActiveDirectory": {
         "registration": {
           "openIdIssuer": "https://login.microsoftonline.com/common/v2.0",
-          "clientIdSettingName": "AAD_CLIENT_ID",
-          "clientSecretSettingName": "AAD_CLIENT_SECRET"
+          "clientIdSettingName": "ENTRA_APP_CLIENT_ID",
+          "clientSecretSettingName": "ENTRA_APP_CLIENT_SECRET"
         }
       }
     }
