@@ -393,8 +393,9 @@ no preview unless you keep the secret as well.
 2. On the Static Web App: **Access control (IAM) → Add role assignment**, give that app a role that allows
    `Microsoft.Web/staticSites/listSecrets/action` (Contributor does; a custom role with only that action is
    narrower).
-3. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**
-   `AZURE_OIDC` = `{"clientId":"<app client ID>","tenantId":"<tenant ID>","subscriptionId":"<subscription ID>","staticWebApp":"<Static Web App name>"}`.
+3. In GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**
+   `AZURE_OIDC` (a secret, not a variable: run logs of a public repository are public, and variables appear in
+   them; none of these values is a password) = `{"clientId":"<app client ID>","tenantId":"<tenant ID>","subscriptionId":"<subscription ID>","staticWebApp":"<Static Web App name>"}`.
 4. Push to `main` (or **Run workflow**); once the run is green, delete the `AZURE_STATIC_WEB_APPS_API_TOKEN` secret
    and reset the deploy token in the Static Web App (**Overview → Manage deployment token → Reset**).
 

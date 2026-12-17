@@ -11,7 +11,7 @@
 #
 # The one secret this needs is the Static Web App's deployment token, stored as the repository
 # secret AZURE_STATIC_WEB_APPS_API_TOKEN (SETUP.md step 4). Optional instead: no stored token at all.
-# With the repository variable AZURE_OIDC set (SETUP.md, "Optional: deploy without a stored token"),
+# With the repository secret AZURE_OIDC set (SETUP.md, "Optional: deploy without a stored token"),
 # main signs in to Azure with GitHub's OIDC token and reads the deploy token from the Static Web
 # App for this one run. The Azure trust covers main only, so branches then deploy no preview
 # unless the secret is kept as well. Without it the run stays GREEN and
@@ -45,7 +45,8 @@ jobs:
     name: Test, build and deploy
     env:
       # Secrets cannot be read in an `if:` condition, an env value can.
-      HAS_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN != '' || (vars.AZURE_OIDC != '' && github.ref == 'refs/heads/main') }}
+      HAS_OIDC: ${{ secrets.AZURE_OIDC != '' && github.ref == 'refs/heads/main' }}
+      HAS_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN != '' || (secrets.AZURE_OIDC != '' && github.ref == 'refs/heads/main') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -82,26 +83,30 @@ jobs:
         run: |
           echo "::notice title=Nothing was deployed::No AZURE_STATIC_WEB_APPS_API_TOKEN secret in this repository (and no AZURE_OIDC sign-in, which covers main only), so the site was tested and built but not uploaded. That is expected in the blueprint template and for branches of a copy that deploys with AZURE_OIDC. Otherwise add the secret as described in SETUP.md step 4 and push again."
 
-      # Repository variable AZURE_OIDC: one JSON line with clientId, tenantId, subscriptionId and
-      # staticWebApp. The Entra app needs a federated credential for this repository's main branch
-      # and a role on the Static Web App that allows listSecrets (SETUP.md).
+      # Repository secret AZURE_OIDC: one JSON line with clientId, tenantId, subscriptionId and
+      # staticWebApp. A secret, not a variable, because logs of a public repository are public and
+      # variables appear in them unmasked; none of the values is a password. The Entra app needs a
+      # federated credential for this repository's main branch and a role on the Static Web App
+      # that allows listSecrets (SETUP.md).
       - name: Fetch the deploy token (OIDC sign-in, nothing stored)
         id: token
-        if: vars.AZURE_OIDC != '' && github.ref == 'refs/heads/main'
+        if: env.HAS_OIDC == 'true'
         env:
-          AZURE_CLIENT_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').clientId }}
-          AZURE_TENANT_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').tenantId }}
-          AZURE_SUBSCRIPTION_ID: ${{ fromJSON(vars.AZURE_OIDC || '{}').subscriptionId }}
-          SWA: ${{ fromJSON(vars.AZURE_OIDC || '{}').staticWebApp }}
+          AZURE_OIDC: ${{ secrets.AZURE_OIDC }}
         run: |
           set -euo pipefail
+          field() { jq -r --arg k "$1" '.[$k] // empty' <<<"$AZURE_OIDC"; }
+          client=$(field clientId); tenant=$(field tenantId); sub=$(field subscriptionId); swa=$(field staticWebApp)
+          for v in "$client" "$tenant" "$sub" "$swa"; do
+            [ -n "$v" ] || { echo "::error::AZURE_OIDC needs clientId, tenantId, subscriptionId and staticWebApp."; exit 1; }
+            echo "::add-mask::$v"
+          done
           oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
-          az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" \
-            --federated-token "$oidc" --output none
-          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
-          token=$(az staticwebapp secrets list --name "$SWA" --query properties.apiKey -o tsv)
-          [ -n "$token" ] || { echo "::error::No deploy token for Static Web App $SWA."; exit 1; }
+          az login --service-principal --username "$client" --tenant "$tenant" --federated-token "$oidc" --output none
+          az account set --subscription "$sub"
+          token=$(az staticwebapp secrets list --name "$swa" --query properties.apiKey -o tsv)
+          [ -n "$token" ] || { echo "::error::No deploy token for the Static Web App in AZURE_OIDC."; exit 1; }
           echo "::add-mask::$token"
           echo "value=$token" >> "$GITHUB_OUTPUT"
 
