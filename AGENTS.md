@@ -1,6 +1,6 @@
 # Intranet — guide for coding agents and developers
 
-Shared guidance for Claude, Codex and any other coding agent (`CLAUDE.md` points here), and
+Shared guidance for Claude, Codex and any other coding agent, and
 the shortest description of how this codebase hangs together for people too.
 
 **What this is:** a portal. People sign in with Microsoft Entra ID and the home page shows
@@ -22,7 +22,7 @@ branch to the single `preview` environment. See [README.md](README.md) for the p
 | `index.html` | the home page: intranet apps and user apps as one set of tiles |
 | `apps/<id>/` | one folder per intranet app; `<id>` is its route, role and registry key. `apps/hello-intranet/` + `api/HelloIntranet/` is the example to copy |
 | `api/<Function>/` | one Azure Function per folder (`function.json` + `index.js`) |
-| `api/_shared/*.js` | platform code: `config`, `access`, `roles`, `jsonStore`, `jsonDoc`, `blobFiles`, `langdock`, `verifyToken` |
+| `api/_shared/*.js` | platform code: `config`, `access`, `roles`, `jsonStore`, `jsonDoc`, `blobFiles`, `langdock`, `verifyToken`, `vaultSettings` |
 | `api/_shared/<app>/` | code for one part: `user-apps/`, `mcp/` |
 | `api/_tests/` | `cd api && npm test`, no Azure needed; the deploy runs them first. They use `_tests/fixtures/site.config.json`, never the organisation's own |
 | `assets/` | `app-kit.css` (the look), `brand.css` (**generated**), `app-sdk.js` (user-app helpers), logo, favicon |
@@ -235,4 +235,5 @@ who are not signed in, so they carry their own styles (`/assets/*` needs a sign-
 - A second workflow `azure-static-web-apps-<name>.yml` appeared: Azure generates it when a
   Static Web App is linked to GitHub as its source. It deploys the wrong folders, without the
   functions and route rules. Delete it; `event-deploy-pushed.yml` is the only deploy workflow, with the
-  secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (SETUP.md step 4).
+  secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (SETUP.md step 4) or the `AZURE_OIDC` sign-in (SETUP.md,
+  "Optional: deploy without a stored token").
