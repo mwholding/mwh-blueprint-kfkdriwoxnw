@@ -65,3 +65,5 @@ module.exports = async function (context, req) {
     },
   };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);

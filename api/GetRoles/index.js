@@ -8,3 +8,5 @@ module.exports = async function (context, req) {
   context.log(`LOGIN ${email} roles=${JSON.stringify(roles)}`);
   context.res = { body: { roles } };
 };
+
+module.exports = require("../_shared/vaultSettings").withVaultSettings(module.exports);
