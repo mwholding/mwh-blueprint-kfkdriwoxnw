@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@azure/storage-blob": "^12.34.0",
-    "jose": "^6.2.19"
+    "jose": "^6.3.1"
   }
 }
